@@ -11,12 +11,16 @@ alone is not enough, and a write is never repeated.
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
+
+from custom_components.gree_cloud import sensor as sensor_platform
 
 from .common import call
 from .conftest import settle
@@ -528,6 +532,56 @@ async def test_series1_energy_today(hass: HomeAssistant, cloud, series1) -> None
     await cloud.push(unit, EleToday=0)
     await settle(hass, cloud)
     assert hass.states.get(sensor).state == "0.0"
+
+
+async def test_series1_energy_today_from_month_arrays(
+    hass: HomeAssistant, cloud, series1, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Use the local day of an observed Versati 9300 monthly report."""
+    # Energy arrays recorded on a series 1 unit and checked against Gree+.
+    november = [
+        57, 0, 0, 0, 0, 0, 0, 0, 0, 314, 477, 77, 37, 25, 47,
+        16, 51, 15, 25, 33, 19, 28, 42, 31, 20, 44, 16, 28, 51, 53,
+    ]
+    december = [343, 227] + [0] * 29
+    local_zone = ZoneInfo("Europe/Athens")
+    local_time = datetime(2026, 11, 15, 1, tzinfo=local_zone)
+    monkeypatch.setattr(sensor_platform, "now", lambda: local_time)
+
+    unit = await series1(EleToday=None, EleNov=november)
+    sensor = "sensor.heat_pump_energy_today"
+    assert hass.states.get(sensor).state == "4.7"
+    assert er.async_get(hass).async_get(sensor).unique_id == "aa0000000005_versati_energy_today"
+
+    local_time = datetime(2026, 12, 1, 1, tzinfo=local_zone)
+    await cloud.push(unit, EleDec=december)
+    await settle(hass, cloud)
+    assert hass.states.get(sensor).state == "34.3"
+
+    await cloud.push(unit, EleToday=0)
+    await settle(hass, cloud)
+    assert hass.states.get(sensor).state == "0.0"
+
+
+async def test_series1_energy_today_ignores_placeholder_month_array(
+    hass: HomeAssistant, cloud, series1, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A zero-filled monthly array alone does not establish energy support."""
+    monkeypatch.setattr(
+        sensor_platform, "now",
+        lambda: datetime(2026, 12, 1, tzinfo=ZoneInfo("Europe/Athens")),
+    )
+    unit = await series1(EleToday=None, EleDec=[0] * 31)
+    sensor = "sensor.heat_pump_energy_today"
+    assert hass.states.get(sensor) is None
+
+    await cloud.push(unit, EleDec=[343, 227])
+    await settle(hass, cloud)
+    assert hass.states.get(sensor) is None
+
+    await cloud.push(unit, EleDec=[343, 227] + [0] * 29)
+    await settle(hass, cloud)
+    assert hass.states.get(sensor).state == "34.3"
 
 
 async def test_series1_weather_dependent_target(hass: HomeAssistant, cloud, series1) -> None:
