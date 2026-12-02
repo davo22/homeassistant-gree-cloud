@@ -11,8 +11,10 @@ for registry compatibility; Python names describe the shared device family.
 
 from __future__ import annotations
 
+from calendar import monthrange
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from datetime import date
 import math
 from typing import Any
 
@@ -258,17 +260,34 @@ def weather_dependent_target(props: Mapping[str, Any]) -> float | None:
     return setpoint(props, "WDTemSet")
 
 
-def energy_today(props: Mapping[str, Any]) -> float | None:
-    """Electricity used since midnight in kWh, sent in tenths.
+ENERGY_MONTH_KEYS = (
+    "EleJan", "EleFeb", "EleMar", "EleApr", "EleMay", "EleJun",
+    "EleJul", "EleAug", "EleSep", "EleOct", "EleNov", "EleDec",
+)
 
-    On a Versati 5 it equals today's entry of the unit's list of days, and that
-    list added up to 159 two days before Gree+ showed 16.2 kWh for the month
-    (#75). It is not asked for: only units that report it by themselves have it.
-    """
+
+def energy_today(props: Mapping[str, Any], today: date) -> float | None:
+    """Read today's electricity use in kWh from a Versati report."""
     value = numeric(props.get("EleToday"))
-    if value is None or not value.is_integer() or not 0 <= value <= 10000:
+    if value is not None and value.is_integer() and 0 <= value <= 10000:
+        return value / 10
+
+    # Some 9300 units push one array per month, in tenths of a kWh, instead
+    # of EleToday. The calendar day is local to the installation.
+    days = props.get(ENERGY_MONTH_KEYS[today.month - 1])
+    month_length = monthrange(today.year, today.month)[1]
+    lengths = (28, 29) if today.month == 2 else (month_length,)
+    if not isinstance(days, list) or len(days) not in lengths or today.day > len(days):
         return None
-    return value / 10
+
+    values = [numeric(day) for day in days]
+    if any(v is None or not v.is_integer() or not 0 <= v <= 10000 for v in values):
+        return None
+    # Some reports contain zero-filled placeholders even without readings.
+    if not any(values):
+        return None
+    value = values[today.day - 1]
+    return None if value is None else value / 10
 
 
 @dataclass(frozen=True)
