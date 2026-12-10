@@ -23,6 +23,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util.dt import now
 
 from .const import (
     AC_TEMP_OFFSET,
@@ -290,8 +291,8 @@ HEATPUMP_SENSORS: tuple[GreeCloudSensorEntityDescription, ...] = (
         state_class=SensorStateClass.TOTAL_INCREASING,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         suggested_display_precision=1,
-        value_fn=lambda device: energy_today(device.raw_properties),
-        exists_fn=lambda device: energy_today(device.raw_properties) is not None,
+        value_fn=lambda device: energy_today(device.raw_properties, now().date()),
+        exists_fn=lambda device: energy_today(device.raw_properties, now().date()) is not None,
     ),
 )
 
