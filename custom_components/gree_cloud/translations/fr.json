@@ -36,6 +36,57 @@
       },
       "water_outlet_temperature": {
         "name": "Température d'eau en sortie"
+      },
+      "heating_water_target": {
+        "name": "Consigne eau de chauffage"
+      },
+      "heating_room_target": {
+        "name": "Consigne ambiante chauffage"
+      },
+      "dhw_target": {
+        "name": "Consigne ECS"
+      },
+      "cooling_water_target": {
+        "name": "Consigne eau refroidissement"
+      },
+      "cooling_room_target": {
+        "name": "Consigne ambiante refroidissement"
+      },
+      "heat_pump_outlet_temperature": {
+        "name": "Température sonde d'eau optionnelle"
+      },
+      "dhw_temperature": {
+        "name": "Température ballon ECS"
+      },
+      "room_temperature": {
+        "name": "Température ambiante"
+      },
+      "outdoor_temperature": {
+        "name": "Température extérieure"
+      },
+      "compressor_temperature": {
+        "name": "Température du compresseur"
+      },
+      "tank_bottom_temperature": {
+        "name": "Température bas du ballon"
+      },
+      "discharge_temperature": {
+        "name": "Température de refoulement"
+      },
+      "outdoor_coil_temperature": {
+        "name": "Température échangeur extérieur"
+      },
+      "tank_coil_temperature": {
+        "name": "Température échangeur du ballon"
+      },
+      "realtime_cop": {
+        "name": "COP"
+      },
+      "energy_today": {
+        "name": "Énergie aujourd'hui"
+      },
+      "weather_dependent_target": {
+        "name": "Consigne selon la météo"
       }
     },
     "switch": {
@@ -56,6 +107,21 @@
       },
       "beeper": {
         "name": "Bip"
+      },
+      "versati_power": {
+        "name": "Alimentation globale PAC"
+      },
+      "versati_quiet": {
+        "name": "Mode silencieux"
+      },
+      "versati_weather_dependent": {
+        "name": "Mode selon la météo"
+      },
+      "versati_disinfection": {
+        "name": "Désinfection"
+      },
+      "versati_fast_hot_water": {
+        "name": "Eau chaude rapide"
       }
     },
     "climate": {
@@ -106,6 +172,34 @@
       },
       "pool": {
         "name": "Pompe à chaleur de piscine"
+      },
+      "versati_heating": {
+        "name": "Chauffage hydraulique",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "heat": "Chauffage",
+              "hot_water": "ECS",
+              "cool": "Refroidissement",
+              "heat_hot_water": "Chauffage + ECS",
+              "cool_hot_water": "Refroidissement + ECS"
+            }
+          }
+        }
+      },
+      "versati_room_heating": {
+        "name": "Thermostat d'ambiance",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "heat": "Chauffage",
+              "hot_water": "ECS",
+              "cool": "Refroidissement",
+              "heat_hot_water": "Chauffage + ECS",
+              "cool_hot_water": "Refroidissement + ECS"
+            }
+          }
+        }
       }
     },
     "select": {
@@ -124,6 +218,16 @@
           "fast": "Rapide",
           "eco": "ECO"
         }
+      },
+      "versati_mode": {
+        "name": "Mode PAC",
+        "state": {
+          "heat": "Chauffage",
+          "hot_water": "ECS",
+          "cool": "Refroidissement",
+          "heat_hot_water": "Chauffage + ECS",
+          "cool_hot_water": "Refroidissement + ECS"
+        }
       }
     },
     "binary_sensor": {
@@ -135,6 +239,74 @@
       },
       "defrosting": {
         "name": "Dégivrage"
+      },
+      "versati_power": {
+        "name": "Alimentation PAC"
+      },
+      "backup_heater": {
+        "name": "Appoint électrique"
+      },
+      "tank_heater": {
+        "name": "Résistance du ballon"
+      },
+      "electric_heater_1": {
+        "name": "Résistance électrique 1"
+      },
+      "electric_heater_2": {
+        "name": "Résistance électrique 2"
+      },
+      "outdoor_fan": {
+        "name": "Ventilateur extérieur"
+      },
+      "error": {
+        "name": "Erreur"
+      },
+      "disinfection_enabled": {
+        "name": "Anti-légionelle"
+      },
+      "disinfecting": {
+        "name": "Anti-légionelle en cours"
+      },
+      "holiday_mode": {
+        "name": "Mode vacances"
+      },
+      "timer_1": {
+        "name": "Programmation 1"
+      },
+      "timer_2": {
+        "name": "Programmation 2"
+      }
+    },
+    "number": {
+      "heating_water_target": {
+        "name": "Consigne eau de chauffage"
+      },
+      "heating_room_target": {
+        "name": "Consigne ambiante chauffage"
+      },
+      "dhw_target": {
+        "name": "Consigne ECS"
+      },
+      "cooling_water_target": {
+        "name": "Consigne eau refroidissement"
+      },
+      "cooling_room_target": {
+        "name": "Consigne ambiante refroidissement"
+      }
+    },
+    "water_heater": {
+      "versati_dhw": {
+        "name": "Eau chaude sanitaire",
+        "state": {
+          "performance": "Eau chaude rapide"
+        },
+        "state_attributes": {
+          "operation_mode": {
+            "state": {
+              "performance": "Eau chaude rapide"
+            }
+          }
+        }
       }
     }
   },

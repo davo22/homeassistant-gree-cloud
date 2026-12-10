@@ -36,6 +36,57 @@
       },
       "water_outlet_temperature": {
         "name": "Water outlet temperature"
+      },
+      "heating_water_target": {
+        "name": "Heating water target"
+      },
+      "heating_room_target": {
+        "name": "Heating room target"
+      },
+      "dhw_target": {
+        "name": "DHW target"
+      },
+      "cooling_water_target": {
+        "name": "Cooling water target"
+      },
+      "cooling_room_target": {
+        "name": "Cooling room target"
+      },
+      "heat_pump_outlet_temperature": {
+        "name": "Optional water sensor temperature"
+      },
+      "dhw_temperature": {
+        "name": "DHW temperature"
+      },
+      "room_temperature": {
+        "name": "Room temperature"
+      },
+      "outdoor_temperature": {
+        "name": "Outdoor temperature"
+      },
+      "compressor_temperature": {
+        "name": "Compressor temperature"
+      },
+      "tank_bottom_temperature": {
+        "name": "Tank bottom temperature"
+      },
+      "discharge_temperature": {
+        "name": "Discharge temperature"
+      },
+      "outdoor_coil_temperature": {
+        "name": "Outdoor coil temperature"
+      },
+      "tank_coil_temperature": {
+        "name": "Tank coil temperature"
+      },
+      "realtime_cop": {
+        "name": "COP"
+      },
+      "energy_today": {
+        "name": "Energy today"
+      },
+      "weather_dependent_target": {
+        "name": "Weather-dependent target"
       }
     },
     "switch": {
@@ -56,6 +107,21 @@
       },
       "beeper": {
         "name": "Beeper"
+      },
+      "versati_power": {
+        "name": "Global heat pump power"
+      },
+      "versati_quiet": {
+        "name": "Quiet mode"
+      },
+      "versati_weather_dependent": {
+        "name": "Weather-dependent mode"
+      },
+      "versati_disinfection": {
+        "name": "Disinfection"
+      },
+      "versati_fast_hot_water": {
+        "name": "Fast hot water"
       }
     },
     "climate": {
@@ -106,6 +172,34 @@
       },
       "pool": {
         "name": "Pool heat pump"
+      },
+      "versati_heating": {
+        "name": "Hydraulic heating",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "heat": "Heat",
+              "hot_water": "Hot water",
+              "cool": "Cool",
+              "heat_hot_water": "Heat + hot water",
+              "cool_hot_water": "Cool + hot water"
+            }
+          }
+        }
+      },
+      "versati_room_heating": {
+        "name": "Room thermostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "heat": "Heat",
+              "hot_water": "Hot water",
+              "cool": "Cool",
+              "heat_hot_water": "Heat + hot water",
+              "cool_hot_water": "Cool + hot water"
+            }
+          }
+        }
       }
     },
     "select": {
@@ -124,6 +218,16 @@
           "fast": "Fast",
           "eco": "ECO"
         }
+      },
+      "versati_mode": {
+        "name": "Heat pump mode",
+        "state": {
+          "heat": "Heat",
+          "hot_water": "Hot water",
+          "cool": "Cool",
+          "heat_hot_water": "Heat + hot water",
+          "cool_hot_water": "Cool + hot water"
+        }
       }
     },
     "binary_sensor": {
@@ -135,6 +239,74 @@
       },
       "defrosting": {
         "name": "Defrosting"
+      },
+      "versati_power": {
+        "name": "Heat pump power"
+      },
+      "backup_heater": {
+        "name": "Backup heater"
+      },
+      "tank_heater": {
+        "name": "Water tank heater"
+      },
+      "electric_heater_1": {
+        "name": "Electric heater 1"
+      },
+      "electric_heater_2": {
+        "name": "Electric heater 2"
+      },
+      "outdoor_fan": {
+        "name": "Outdoor fan"
+      },
+      "error": {
+        "name": "Error"
+      },
+      "disinfection_enabled": {
+        "name": "Disinfection"
+      },
+      "disinfecting": {
+        "name": "Disinfecting"
+      },
+      "holiday_mode": {
+        "name": "Holiday mode"
+      },
+      "timer_1": {
+        "name": "Timer 1"
+      },
+      "timer_2": {
+        "name": "Timer 2"
+      }
+    },
+    "number": {
+      "heating_water_target": {
+        "name": "Heating water target"
+      },
+      "heating_room_target": {
+        "name": "Heating room target"
+      },
+      "dhw_target": {
+        "name": "DHW target"
+      },
+      "cooling_water_target": {
+        "name": "Cooling water target"
+      },
+      "cooling_room_target": {
+        "name": "Cooling room target"
+      }
+    },
+    "water_heater": {
+      "versati_dhw": {
+        "name": "Hot water",
+        "state": {
+          "performance": "Fast hot water"
+        },
+        "state_attributes": {
+          "operation_mode": {
+            "state": {
+              "performance": "Fast hot water"
+            }
+          }
+        }
       }
     }
   },

@@ -25,16 +25,20 @@ from .coordinator import (
     GreeCloudConfigEntry,
     is_hwhp_device,
     is_pool_device,
+    is_heatpump_device,
 )
 from .entity import GreeCloudEntity
+from .heatpump import function_offered
 
 
 @dataclass(kw_only=True, frozen=True)
 class GreeCloudSwitchEntityDescription(SwitchEntityDescription):
     """Describes a Gree Cloud switch entity."""
 
-    get_value_fn: Callable[[Device], bool]
-    set_value_fn: Callable[[Device, bool], None]
+    get_value_fn: Callable[[Device], bool | None]
+    set_value_fn: Callable[[Device, bool], None] | None = None
+    command_key: str | None = None
+    available_fn: Callable[[Device], bool] | None = None
 
 
 def _set_light(device: Device, value: bool) -> None:
@@ -97,6 +101,49 @@ GREE_CLOUD_SWITCHES: tuple[GreeCloudSwitchEntityDescription, ...] = (
 )
 
 
+HEATPUMP_POWER_SWITCH = GreeCloudSwitchEntityDescription(
+    key="versati_power_control",
+    translation_key="versati_power",
+    get_value_fn=lambda device: (
+        bool(device.raw_properties["Pow"])
+        if device.raw_properties.get("Pow") in (0, 1)
+        else None
+    ),
+    command_key="Pow",
+)
+
+
+def _versati_flag(key: str) -> Callable[[Device], bool | None]:
+    def is_on(device: Device) -> bool | None:
+        value = device.raw_properties.get(key)
+        return bool(value) if value in (0, 1) else None
+
+    return is_on
+
+
+def _versati_offered(key: str) -> Callable[[Device], bool]:
+    return lambda device: function_offered(device.raw_properties, key)
+
+
+# The function buttons of Gree+ on a Versati 5 (#75): Silence, Compensation
+# mode, Disinfect and Rapid.
+HEATPUMP_FUNCTION_SWITCHES: tuple[GreeCloudSwitchEntityDescription, ...] = tuple(
+    GreeCloudSwitchEntityDescription(
+        key=f"versati_{name}",
+        translation_key=f"versati_{name}",
+        get_value_fn=_versati_flag(command_key),
+        command_key=command_key,
+        available_fn=_versati_offered(command_key),
+    )
+    for command_key, name in (
+        ("Quiet", "quiet"),
+        ("SvSt", "weather_dependent"),
+        ("SwDisFct", "disinfection"),
+        ("FastHtWter", "fast_hot_water"),
+    )
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: GreeCloudConfigEntry,
@@ -107,6 +154,16 @@ async def async_setup_entry(
     @callback
     def init_device(coordinator: CloudDeviceDataUpdateCoordinator) -> None:
         """Register the device."""
+        if is_heatpump_device(coordinator):
+            if coordinator.device_kind != "heatpump":
+                return
+            approved = coordinator.device.write_policy.approved
+            async_add_entities(
+                GreeCloudSwitch(coordinator, description)
+                for description in (HEATPUMP_POWER_SWITCH, *HEATPUMP_FUNCTION_SWITCHES)
+                if description.command_key in approved
+            )
+            return
         if is_hwhp_device(coordinator) or is_pool_device(coordinator):
             return
         async_add_entities(
@@ -144,19 +201,37 @@ class GreeCloudSwitch(GreeCloudEntity, SwitchEntity):
         self._attr_unique_id = f"{coordinator.device.device_info.mac}_{description.key}"
 
     @property
-    def is_on(self) -> bool:
+    def available(self) -> bool:
+        """A function the unit's mode does not offer is unavailable, as in Gree+."""
+        available_fn = self.entity_description.available_fn
+        return super().available and (
+            available_fn is None or available_fn(self.coordinator.device)
+        )
+
+    @property
+    def is_on(self) -> bool | None:
         """Return if the state is turned on."""
         return self.entity_description.get_value_fn(self.coordinator.device)
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the entity on."""
-        self.entity_description.set_value_fn(self.coordinator.device, True)
-        await self.coordinator.push_state_update()
-        self.async_write_ha_state()
+        await self._async_set_value(True)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the entity off."""
-        self.entity_description.set_value_fn(self.coordinator.device, False)
+        await self._async_set_value(False)
+
+    async def _async_set_value(self, value: bool) -> None:
+        """Use the device's command path without staging air-to-water AC properties."""
+        description = self.entity_description
+        if description.command_key is not None:
+            await self.coordinator.async_heatpump_command(
+                description.command_key, int(value)
+            )
+            return
+        if description.set_value_fn is None:
+            raise ValueError("Switch has no command handler")
+        description.set_value_fn(self.coordinator.device, value)
         await self.coordinator.push_state_update()
         self.async_write_ha_state()
 

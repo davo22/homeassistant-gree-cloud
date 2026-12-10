@@ -41,6 +41,7 @@ from homeassistant.const import (
     UnitOfTemperature,
 )
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.util.unit_conversion import TemperatureConverter
@@ -59,9 +60,11 @@ from .coordinator import (
     GreeCloudConfigEntry,
     is_hwhp_device,
     is_pool_device,
+    is_heatpump_device,
 )
 from .entity import GreeCloudEntity
 from .pool import GreeCloudPoolClimateEntity
+from .heatpump import MODE_NAMES, cooling_confirmed, setpoint, temperature
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -137,9 +140,30 @@ async def async_setup_entry(
             "integration in HACS and restart Home Assistant to update the library"
         )
 
+    room_thermostats: set[str] = set()
+
     @callback
     def init_device(coordinator: CloudDeviceDataUpdateCoordinator) -> None:
         """Register the device."""
+        if is_heatpump_device(coordinator):
+            if coordinator.device_kind != "heatpump":
+                return
+            async_add_entities([GreeHeatPumpClimate(coordinator)])
+
+            @callback
+            def add_room_thermostat() -> None:
+                """Once the unit reports a room sensor and a room target."""
+                mac = coordinator.device.device_info.mac
+                if mac in room_thermostats or not has_room_thermostat(
+                    coordinator.data or {}, coordinator.device.write_policy
+                ):
+                    return
+                room_thermostats.add(mac)
+                async_add_entities([GreeHeatPumpRoomClimate(coordinator)])
+
+            add_room_thermostat()
+            entry.async_on_unload(coordinator.async_add_listener(add_room_thermostat))
+            return
         if is_hwhp_device(coordinator):
             _LOGGER.debug(
                 "Skipping climate entity for HWHP device %s",
@@ -157,6 +181,178 @@ async def async_setup_entry(
     entry.async_on_unload(
         async_dispatcher_connect(hass, DISPATCH_DEVICE_DISCOVERED, init_device)
     )
+
+
+def has_room_thermostat(props, policy) -> bool:
+    """Whether the unit has a room sensor and a room target that may be set."""
+    return (
+        temperature(props, "room_temperature") is not None
+        and "HeHomTemSet" in policy.approved
+        and "HeHomTemSet" in policy.limits
+    )
+
+
+class GreeHeatPumpClimate(GreeCloudEntity, ClimateEntity):
+    """Hydraulic circuit with per-device write gate, never air/air properties."""
+
+    _attr_translation_key = "versati_heating"
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_temperature_unit = UnitOfTemperature.CELSIUS  # Home Assistant before 2026.11
+    _attr_supported_features = ClimateEntityFeature(0)
+    _attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT]
+    _enable_turn_on_off_backwards_compatibility = False
+
+    # The setpoints this thermostat sets and the temperature it shows.
+    _heating_key = "HeWatOutTemSet"
+    _cooling_key = "CoWatOutTemSet"
+    _current_key = "water_outlet_temperature"
+    _temperature_source = "water_outlet_setpoint"
+    _default_limits = (20, 60)
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator)
+        self._attr_unique_id = (
+            f"{coordinator.device.device_info.mac}_{self._attr_translation_key}"
+        )
+
+    @property
+    def _setpoint_key(self):
+        return self._cooling_key if self.hvac_mode == HVACMode.COOL else self._heating_key
+
+    @property
+    def supported_features(self):
+        policy = self.coordinator.device.write_policy
+        features = ClimateEntityFeature(0)
+        key = self._setpoint_key
+        if key in policy.approved and key in policy.limits:
+            features |= ClimateEntityFeature.TARGET_TEMPERATURE
+        if "Pow" in policy.approved:
+            features |= ClimateEntityFeature.TURN_ON | ClimateEntityFeature.TURN_OFF
+        if self.preset_modes:
+            features |= ClimateEntityFeature.PRESET_MODE
+        return features
+
+    @property
+    def preset_modes(self):
+        """The unit's own modes, the ones the mode select offers (#75)."""
+        policy = self.coordinator.device.write_policy
+        if "Mod" not in policy.approved:
+            return None
+        return [MODE_NAMES[mode] for mode in sorted(policy.modes) if mode in MODE_NAMES]
+
+    @property
+    def preset_mode(self):
+        return MODE_NAMES.get((self.coordinator.data or {}).get("Mod"))
+
+    @property
+    def hvac_mode(self):
+        props = self.coordinator.data or {}
+        if props.get("Pow") == 0:
+            return HVACMode.OFF
+        if props.get("Pow") != 1:
+            return None
+        mode = props.get("Mod")
+        if mode in (1, 4):
+            return HVACMode.HEAT
+        if mode in (3, 5):
+            return HVACMode.COOL
+        # ECS-only means the hydraulic space circuit is off, not heating.
+        return HVACMode.OFF if mode == 2 else None
+
+    @property
+    def hvac_modes(self):
+        modes = [HVACMode.OFF, HVACMode.HEAT]
+        if cooling_confirmed(self.coordinator.data or {}) or 5 in self.coordinator.device.write_policy.modes:
+            modes.append(HVACMode.COOL)
+        return modes
+
+    @property
+    def min_temp(self):
+        return self.coordinator.device.write_policy.limits.get(
+            self._setpoint_key, self._default_limits
+        )[0]
+
+    @property
+    def max_temp(self):
+        return self.coordinator.device.write_policy.limits.get(
+            self._setpoint_key, self._default_limits
+        )[1]
+
+    _attr_target_temperature_step = 1
+
+    @property
+    def native_target_temperature(self):
+        return setpoint(self.coordinator.data or {}, self._setpoint_key)
+
+    @property
+    def native_current_temperature(self):
+        return temperature(self.coordinator.data or {}, self._current_key)
+
+    # Home Assistant before 2026.11 reads the temperatures by these names
+    current_temperature = native_current_temperature
+    target_temperature = native_target_temperature
+
+    @property
+    def extra_state_attributes(self):
+        props = self.coordinator.data or {}
+        return {"raw_mode": props.get("Mod"), "pac_mode": MODE_NAMES.get(props.get("Mod")),
+                "power": props.get("Pow"), "writes_enabled": bool(self.coordinator.device.write_policy.approved),
+                "temperature_source": self._temperature_source}
+
+    async def async_set_temperature(self, **kwargs):
+        if not self.coordinator.device.write_policy.approved:
+            raise HomeAssistantError("Air-to-water writes are disabled pending protocol validation")
+        if ATTR_HVAC_MODE in kwargs:
+            raise HomeAssistantError("Send mode and setpoint separately to avoid partial commands")
+        await self.coordinator.async_heatpump_command(
+            self._setpoint_key, kwargs.get(ATTR_TEMPERATURE)
+        )
+
+    async def async_set_hvac_mode(self, hvac_mode):
+        if not self.coordinator.device.write_policy.approved:
+            raise HomeAssistantError("Air-to-water writes are disabled pending protocol validation")
+        if hvac_mode == HVACMode.OFF:
+            # The whole unit, hot water included, like its power button (#75).
+            # To keep the hot water, pick that mode instead.
+            await self.coordinator.async_heatpump_command("Pow", 0)
+            return
+        current = (self.coordinator.data or {}).get("Mod")
+        modes = {HVACMode.HEAT: 4 if current in (2, 3, 4) else 1,
+                 HVACMode.COOL: 3 if current in (2, 3, 4) else 5}
+        if hvac_mode not in modes:
+            raise HomeAssistantError("Unsupported air-to-water HVAC mode")
+        # The mode goes first: a unit that is off takes it for certain.
+        if current != modes[hvac_mode]:
+            await self.coordinator.async_heatpump_command("Mod", modes[hvac_mode])
+        if (self.coordinator.data or {}).get("Pow") == 0:
+            await self.coordinator.async_heatpump_command("Pow", 1)
+
+    async def async_set_preset_mode(self, preset_mode):
+        """The mode alone, as the mode select: it never switches the unit on."""
+        if preset_mode not in (self.preset_modes or ()):
+            raise HomeAssistantError("Unsupported mode")
+        await self.coordinator.async_heatpump_command(
+            "Mod", next(key for key, value in MODE_NAMES.items() if value == preset_mode)
+        )
+
+    async def async_turn_on(self):
+        if "Pow" not in self.coordinator.device.write_policy.approved:
+            raise HomeAssistantError("Air-to-water power writes are disabled")
+        await self.coordinator.async_heatpump_command("Pow", 1)
+
+    async def async_turn_off(self):
+        await self.async_set_hvac_mode(HVACMode.OFF)
+
+
+class GreeHeatPumpRoomClimate(GreeHeatPumpClimate):
+    """The same unit by its room sensor and room target, as Gree+ shows it (#75)."""
+
+    _attr_translation_key = "versati_room_heating"
+    _heating_key = "HeHomTemSet"
+    _cooling_key = "CoHomTemSet"
+    _current_key = "room_temperature"
+    _temperature_source = "room_setpoint"
+    _default_limits = (18, 30)
 
 
 class GreeCloudClimateEntity(GreeCloudEntity, ClimateEntity):
@@ -178,7 +374,8 @@ class GreeCloudClimateEntity(GreeCloudEntity, ClimateEntity):
     _attr_swing_horizontal_modes = [*HORIZONTAL_SWING_MODES]
     _attr_name = None
     _attr_translation_key = "climate"
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_temperature_unit = UnitOfTemperature.CELSIUS  # Home Assistant before 2026.11
     _attr_min_temp = TEMP_MIN
     _attr_max_temp = TEMP_MAX
 
@@ -190,6 +387,8 @@ class GreeCloudClimateEntity(GreeCloudEntity, ClimateEntity):
         self._external_sensor: str | None = coordinator.config_entry.options.get(
             CONF_EXTERNAL_TEMPERATURE_SENSORS, {}
         ).get(coordinator.device.device_info.mac)
+        # The unit may be set to Fahrenheit already; do not wait for a change.
+        self._apply_temperature_unit()
 
     async def async_added_to_hass(self) -> None:
         """Follow the external temperature sensor, if one is configured."""
@@ -199,9 +398,18 @@ class GreeCloudClimateEntity(GreeCloudEntity, ClimateEntity):
                 async_track_state_change_event(
                     self.hass,
                     [self._external_sensor],
-                    lambda _event: self.async_write_ha_state(),
+                    self._external_sensor_changed,
                 )
             )
+
+    @callback
+    def _external_sensor_changed(self, _event: Any) -> None:
+        """Show the new reading right away.
+
+        Must be a callback: Home Assistant runs a plain function in a worker
+        thread, where writing the state is refused.
+        """
+        self.async_write_ha_state()
 
     def _external_temperature(self) -> float | None:
         """Return the external sensor's reading in Celsius, or None if unusable."""
@@ -250,7 +458,7 @@ class GreeCloudClimateEntity(GreeCloudEntity, ClimateEntity):
         return TARGET_TEMPERATURE_STEP_HALF if self._supports_half_degree else TARGET_TEMPERATURE_STEP
 
     @property
-    def current_temperature(self) -> float:
+    def native_current_temperature(self) -> float:
         """Return the current temperature: the external sensor if configured
         and readable, otherwise the unit's own reading."""
         external = self._external_temperature()
@@ -259,9 +467,13 @@ class GreeCloudClimateEntity(GreeCloudEntity, ClimateEntity):
         return self.coordinator.device.current_temperature
 
     @property
-    def target_temperature(self) -> float:
+    def native_target_temperature(self) -> float:
         """Return the target temperature for the device."""
         return self.coordinator.device.target_temperature
+
+    # Home Assistant before 2026.11 reads the temperatures by these names
+    current_temperature = native_current_temperature
+    target_temperature = native_target_temperature
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Set new target temperature."""
@@ -434,22 +646,27 @@ class GreeCloudClimateEntity(GreeCloudEntity, ClimateEntity):
 
     def _handle_coordinator_update(self) -> None:
         """Update the state of the entity."""
+        self._apply_temperature_unit()
+        super()._handle_coordinator_update()
+
+    def _apply_temperature_unit(self) -> None:
+        """Show temperatures in the unit the device is set to."""
         units = self.coordinator.device.temperature_units
         if (
             units == TemperatureUnits.C
-            and self._attr_temperature_unit != UnitOfTemperature.CELSIUS
+            and self._attr_native_temperature_unit != UnitOfTemperature.CELSIUS
         ):
             _LOGGER.debug("Setting temperature unit to Celsius")
-            self._attr_temperature_unit = UnitOfTemperature.CELSIUS
+            self._attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+            self._attr_temperature_unit = UnitOfTemperature.CELSIUS  # Home Assistant before 2026.11
             self._attr_min_temp = TEMP_MIN
             self._attr_max_temp = TEMP_MAX
         elif (
             units == TemperatureUnits.F
-            and self._attr_temperature_unit != UnitOfTemperature.FAHRENHEIT
+            and self._attr_native_temperature_unit != UnitOfTemperature.FAHRENHEIT
         ):
             _LOGGER.debug("Setting temperature unit to Fahrenheit")
-            self._attr_temperature_unit = UnitOfTemperature.FAHRENHEIT
+            self._attr_native_temperature_unit = UnitOfTemperature.FAHRENHEIT
+            self._attr_temperature_unit = UnitOfTemperature.FAHRENHEIT  # Home Assistant before 2026.11
             self._attr_min_temp = TEMP_MIN_F
             self._attr_max_temp = TEMP_MAX_F
-
-        super()._handle_coordinator_update()

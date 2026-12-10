@@ -36,6 +36,57 @@
       },
       "water_outlet_temperature": {
         "name": "Temperatura wody na wylocie"
+      },
+      "outdoor_temperature": {
+        "name": "Temperatura zewnętrzna"
+      },
+      "compressor_temperature": {
+        "name": "Temperatura sprężarki"
+      },
+      "tank_bottom_temperature": {
+        "name": "Temperatura dołu zbiornika"
+      },
+      "discharge_temperature": {
+        "name": "Temperatura tłoczenia"
+      },
+      "outdoor_coil_temperature": {
+        "name": "Temperatura wymiennika zewnętrznego"
+      },
+      "tank_coil_temperature": {
+        "name": "Temperatura wężownicy zbiornika"
+      },
+      "cooling_room_target": {
+        "name": "Zadana temperatura pokoju (chłodzenie)"
+      },
+      "cooling_water_target": {
+        "name": "Zadana temperatura wody (chłodzenie)"
+      },
+      "dhw_target": {
+        "name": "Zadana temperatura CWU"
+      },
+      "dhw_temperature": {
+        "name": "Temperatura CWU"
+      },
+      "heat_pump_outlet_temperature": {
+        "name": "Temperatura dodatkowego czujnika wody"
+      },
+      "heating_room_target": {
+        "name": "Zadana temperatura pokoju (grzanie)"
+      },
+      "heating_water_target": {
+        "name": "Zadana temperatura wody (grzanie)"
+      },
+      "room_temperature": {
+        "name": "Temperatura pokoju"
+      },
+      "realtime_cop": {
+        "name": "COP"
+      },
+      "energy_today": {
+        "name": "Energia dzisiaj"
+      },
+      "weather_dependent_target": {
+        "name": "Zadana temperatura pogodowa"
       }
     },
     "switch": {
@@ -56,6 +107,21 @@
       },
       "beeper": {
         "name": "Sygnał dźwiękowy"
+      },
+      "versati_power": {
+        "name": "Zasilanie całej pompy ciepła"
+      },
+      "versati_quiet": {
+        "name": "Tryb cichy"
+      },
+      "versati_weather_dependent": {
+        "name": "Tryb pogodowy"
+      },
+      "versati_disinfection": {
+        "name": "Dezynfekcja"
+      },
+      "versati_fast_hot_water": {
+        "name": "Szybkie grzanie wody"
       }
     },
     "climate": {
@@ -117,6 +183,34 @@
       },
       "pool": {
         "name": "Pompa ciepła basenowa"
+      },
+      "versati_heating": {
+        "name": "Ogrzewanie wodne",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "cool": "Chłodzenie",
+              "cool_hot_water": "Chłodzenie + CWU",
+              "heat": "Grzanie",
+              "heat_hot_water": "Grzanie + CWU",
+              "hot_water": "CWU"
+            }
+          }
+        }
+      },
+      "versati_room_heating": {
+        "name": "Termostat pokojowy",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "cool": "Chłodzenie",
+              "cool_hot_water": "Chłodzenie + CWU",
+              "heat": "Grzanie",
+              "heat_hot_water": "Grzanie + CWU",
+              "hot_water": "CWU"
+            }
+          }
+        }
       }
     },
     "select": {
@@ -135,6 +229,16 @@
           "fast": "Szybko",
           "eco": "ECO"
         }
+      },
+      "versati_mode": {
+        "name": "Tryb pompy ciepła",
+        "state": {
+          "cool": "Chłodzenie",
+          "cool_hot_water": "Chłodzenie + CWU",
+          "heat": "Grzanie",
+          "heat_hot_water": "Grzanie + CWU",
+          "hot_water": "CWU"
+        }
       }
     },
     "binary_sensor": {
@@ -146,6 +250,74 @@
       },
       "defrosting": {
         "name": "Odszranianie"
+      },
+      "backup_heater": {
+        "name": "Grzałka"
+      },
+      "tank_heater": {
+        "name": "Grzałka zasobnika"
+      },
+      "electric_heater_1": {
+        "name": "Grzałka elektryczna 1"
+      },
+      "electric_heater_2": {
+        "name": "Grzałka elektryczna 2"
+      },
+      "outdoor_fan": {
+        "name": "Wentylator zewnętrzny"
+      },
+      "error": {
+        "name": "Błąd"
+      },
+      "disinfection_enabled": {
+        "name": "Dezynfekcja"
+      },
+      "disinfecting": {
+        "name": "Dezynfekcja w toku"
+      },
+      "holiday_mode": {
+        "name": "Tryb urlopowy"
+      },
+      "timer_1": {
+        "name": "Harmonogram 1"
+      },
+      "timer_2": {
+        "name": "Harmonogram 2"
+      },
+      "versati_power": {
+        "name": "Zasilanie pompy ciepła"
+      }
+    },
+    "number": {
+      "cooling_room_target": {
+        "name": "Zadana temperatura pokoju (chłodzenie)"
+      },
+      "cooling_water_target": {
+        "name": "Zadana temperatura wody (chłodzenie)"
+      },
+      "dhw_target": {
+        "name": "Zadana temperatura CWU"
+      },
+      "heating_room_target": {
+        "name": "Zadana temperatura pokoju (grzanie)"
+      },
+      "heating_water_target": {
+        "name": "Zadana temperatura wody (grzanie)"
+      }
+    },
+    "water_heater": {
+      "versati_dhw": {
+        "name": "Ciepła woda",
+        "state": {
+          "performance": "Szybkie grzanie wody"
+        },
+        "state_attributes": {
+          "operation_mode": {
+            "state": {
+              "performance": "Szybkie grzanie wody"
+            }
+          }
+        }
       }
     }
   },

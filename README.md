@@ -31,13 +31,19 @@ Any Gree Smart air conditioner or heat pump working with the Gree+ app should be
 - Lessar
 - Tosot
 - Wilfa
+- Arthur Martin
 
 ### Hot Water Heat Pumps
 
 - Gree WHIO (New Zealand)
 - Gree Hot Water Heat Pump (Australia)
 
-See [SUPPORTED_DEVICES.md](SUPPORTED_DEVICES.md) for device classes, Wi-Fi module firmware and the models users have reported working, including swimming-pool heat pumps and multi-head / VRF systems.
+### Versati Air-to-Water Heat Pumps
+
+Gree Versati devices reporting model ID `9300`, including Arthur Martin rebadges,
+are supported through cloud MQTT. Other Versati model IDs are not covered.
+
+See [SUPPORTED_DEVICES.md](SUPPORTED_DEVICES.md) for device classes, Wi-Fi module firmware and the models users have reported working, including air-to-water and swimming-pool heat pumps and multi-head / VRF systems.
 
 ## Installation
 
@@ -92,6 +98,8 @@ Created for Gree WHIO / Hot Water Heat Pump devices (auto-detected):
 - **Operation Modes**: Heat Pump (normal), Performance (boost), Off
 - **Temperature Control**: Target temperature 40–80°C with 1° step
 - **Current Temperature**: Live tank water temperature
+- **Sensors**: tank bottom, outdoor, discharge, outdoor coil and tank coil temperature, each only when the unit reports it
+- **Binary sensors**: backup heater, outdoor fan, defrosting, pump, error (raw codes as attributes), disinfection enabled and running, holiday mode
 
 ### Swimming-Pool Heat Pump — Climate Entity
 
@@ -105,6 +113,30 @@ Created for Gree pool heat pumps (cloud model id `9302`, e.g. GRS-CP11Pd/NbA-K),
 - **Binary sensors**: pump running, compressor running (both with the *running* device class, for operating-hour statistics) and defrosting
 
 No air-conditioner switches or selects are created for these units. Protocol mapped in #48; reports from other pool models are welcome.
+
+### Air-to-Water Heat Pump — Climate, Sensors and Controls
+
+Created for Gree Versati model 9300 air-to-water heat pumps, including Arthur Martin rebadges (auto-detected):
+
+- **HVAC Modes**: Off, Heat, Cool. Off switches the whole unit off, hot water included, like the power button in Gree+
+- **Temperature Control**: Water target with 1° step; heating 20–60°C, cooling 5–25°C when supported
+- **Current Temperature**: Outlet water temperature
+- **Room thermostat**: a second thermostat on the room sensor and the room target (18–30°C), on units that report a room temperature
+- **Hot water**: a water heater entity with the tank temperature and the hot water target (40–60°C, up to 80°C on a Versati 5), on units that report a tank temperature. On a Versati 5 its operation is Off, Heat pump or Fast hot water: Off takes hot water out of the unit's mode, the other two put it in, without or with Rapid; in Hot water mode, where the unit makes nothing else, Off switches the unit off and the other two switch it on again
+- **Temperature Sensors**: Water inlet, water outlet and the optional water sensor; tank and room temperatures only when usable measurements are available; COP, today's energy use and the weather-dependent target on units that report them
+- **Setpoint Controls**: Heating water, heating room (18–30°C), domestic hot water (40–60°C, up to 80°C on a Versati 5), and cooling water/room when supported; also exposed as sensors
+- **Power**: global power switch and power-state binary sensor.
+- **Functions**: switches for quiet mode, weather-dependent mode, disinfection and fast hot water (Silence, Compensation mode, Disinfect and Rapid in Gree+), on a Versati 5. Fast hot water is only offered while the mode includes hot water, weather-dependent mode not in Hot water mode
+- **Operation Modes**: Heating, domestic hot water (DHW), combined heating/DHW, and cooling modes when supported, through a separate select entity and as presets on the thermostats
+
+### Sensors (air conditioners)
+
+Created only for values the unit actually reports:
+
+- **Energy**: cumulative kWh, on units with a built-in meter (`ElcEn` 1)
+- **Humidity**: room humidity, on units with a sensor
+- **Compressor frequency** (diagnostic)
+- **Outdoor temperature** and **compressor temperature** (diagnostic)
 
 ### Switch Entities
 

@@ -60,6 +60,24 @@
       },
       "water_outlet_temperature": {
         "default": "mdi:thermometer-water"
+      },
+      "outdoor_temperature": {
+        "default": "mdi:home-thermometer-outline"
+      },
+      "compressor_temperature": {
+        "default": "mdi:thermometer-high"
+      },
+      "tank_bottom_temperature": {
+        "default": "mdi:thermometer-water"
+      },
+      "discharge_temperature": {
+        "default": "mdi:thermometer-high"
+      },
+      "outdoor_coil_temperature": {
+        "default": "mdi:coolant-temperature"
+      },
+      "tank_coil_temperature": {
+        "default": "mdi:coolant-temperature"
       }
     },
     "switch": {
@@ -83,6 +101,18 @@
         "state": {
           "off": "mdi:volume-off"
         }
+      },
+      "versati_quiet": {
+        "default": "mdi:volume-off"
+      },
+      "versati_weather_dependent": {
+        "default": "mdi:home-thermometer-outline"
+      },
+      "versati_disinfection": {
+        "default": "mdi:bacteria-outline"
+      },
+      "versati_fast_hot_water": {
+        "default": "mdi:water-boiler"
       }
     },
     "select": {
@@ -120,6 +150,51 @@
         "default": "mdi:snowflake-off",
         "state": {
           "on": "mdi:snowflake-melt"
+        }
+      },
+      "backup_heater": {
+        "default": "mdi:heating-coil"
+      },
+      "tank_heater": {
+        "default": "mdi:heating-coil"
+      },
+      "electric_heater_1": {
+        "default": "mdi:heating-coil"
+      },
+      "electric_heater_2": {
+        "default": "mdi:heating-coil"
+      },
+      "outdoor_fan": {
+        "default": "mdi:fan-off",
+        "state": {
+          "on": "mdi:fan"
+        }
+      },
+      "error": {
+        "default": "mdi:check-circle-outline",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
+      "disinfection_enabled": {
+        "default": "mdi:bacteria-outline"
+      },
+      "disinfecting": {
+        "default": "mdi:bacteria"
+      },
+      "holiday_mode": {
+        "default": "mdi:palm-tree"
+      },
+      "timer_1": {
+        "default": "mdi:timer-off-outline",
+        "state": {
+          "on": "mdi:timer-outline"
+        }
+      },
+      "timer_2": {
+        "default": "mdi:timer-off-outline",
+        "state": {
+          "on": "mdi:timer-outline"
         }
       }
     }
