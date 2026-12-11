@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -16,19 +15,11 @@ from homeassistant.components.switch import (
 )
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from .const import (
-    DISPATCH_DEVICE_DISCOVERED,
-    HWHP_PROP_DISINFECT_CYCLE,
-    HWHP_PROP_DISINFECT_HOUR,
-    HWHP_PROP_DISINFECT_ON,
-    HWHP_PROP_HOLIDAY,
-    HWHP_PROP_HOLIDAY_CYCLE,
-)
+from .const import DISPATCH_DEVICE_DISCOVERED
 from .coordinator import (
     CloudDeviceDataUpdateCoordinator,
     GreeCloudConfigEntry,
@@ -38,6 +29,7 @@ from .coordinator import (
 )
 from .entity import GreeCloudEntity
 from .heatpump import function_offered
+from .hwhp_functions import HWHP_DISINFECTION, HWHP_HOLIDAY, hwhp_send_function
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -153,31 +145,23 @@ HEATPUMP_FUNCTION_SWITCHES: tuple[GreeCloudSwitchEntityDescription, ...] = tuple
 )
 
 
-_HWHP_COMMAND_TIMEOUT = 10.0
-
-
 @dataclass(kw_only=True, frozen=True)
 class GreeCloudHWHPSwitchEntityDescription(SwitchEntityDescription):
-    """A hot water heat pump function and the settings Gree+ sends with it."""
+    """A hot water heat pump function: its flag first, then its settings."""
 
-    command_key: str
-    settings: tuple[str, ...]
+    function: tuple[str, ...]
 
 
-# Gree+ sends each as one command together with its settings, e.g.
-# {"opt": ["HolidaySwitch", "HolidayCycle"], "p": [1, 7]}.
 HWHP_SWITCHES: tuple[GreeCloudHWHPSwitchEntityDescription, ...] = (
     GreeCloudHWHPSwitchEntityDescription(
         key="hwhp_holiday_mode",
         translation_key="hwhp_holiday_mode",
-        command_key=HWHP_PROP_HOLIDAY,
-        settings=(HWHP_PROP_HOLIDAY_CYCLE,),
+        function=HWHP_HOLIDAY,
     ),
     GreeCloudHWHPSwitchEntityDescription(
         key="hwhp_disinfection",
         translation_key="hwhp_disinfection",
-        command_key=HWHP_PROP_DISINFECT_ON,
-        settings=(HWHP_PROP_DISINFECT_CYCLE, HWHP_PROP_DISINFECT_HOUR),
+        function=HWHP_DISINFECTION,
     ),
 )
 
@@ -299,9 +283,8 @@ class GreeCloudHWHPSwitch(GreeCloudEntity, SwitchEntity):
     @property
     def is_on(self) -> bool | None:
         """Return if the function is on."""
-        value = self.coordinator.device.raw_properties.get(
-            self.entity_description.command_key
-        )
+        flag = self.entity_description.function[0]
+        value = self.coordinator.device.raw_properties.get(flag)
         return bool(value) if value in (0, 1) else None
 
     async def async_turn_on(self, **kwargs: Any) -> None:
@@ -313,37 +296,8 @@ class GreeCloudHWHPSwitch(GreeCloudEntity, SwitchEntity):
         await self._async_send(0)
 
     async def _async_send(self, value: int) -> None:
-        """Send the flag with the unit's own settings, never a guessed one."""
-        description = self.entity_description
-        device = self.coordinator.device
-        settings = [device.raw_properties.get(key) for key in description.settings]
-        if any(not isinstance(setting, int) for setting in settings):
-            raise HomeAssistantError(
-                f"{device.device_info.name} has not reported "
-                f"{', '.join(description.settings)} yet"
-            )
-        opt = [description.command_key, *description.settings]
-        p = [value, *settings]
-        try:
-            reply = await device.send_command(
-                opt, p, strict_ack=True, timeout=_HWHP_COMMAND_TIMEOUT
-            )
-        except asyncio.TimeoutError as err:
-            raise HomeAssistantError(
-                f"{device.device_info.name} did not acknowledge the command"
-            ) from err
-        except Exception as err:  # transport errors (MQTT disconnected, ...)
-            raise HomeAssistantError(
-                f"Could not send the command to {device.device_info.name}: {err}"
-            ) from err
-        if isinstance(reply, dict) and reply.get("r") not in (None, 200):
-            raise HomeAssistantError(
-                f"{device.device_info.name} rejected the command (r={reply.get('r')})"
-            )
-        for key, sent in zip(opt, p):
-            device.raw_properties[key] = sent
-        self.async_write_ha_state()
-        await self.coordinator.async_request_refresh()
+        function = self.entity_description.function
+        await hwhp_send_function(self.coordinator, function, {function[0]: value})
 
 
 class GreeCloudBeeperSwitch(GreeCloudEntity, SwitchEntity, RestoreEntity):

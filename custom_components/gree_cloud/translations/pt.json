@@ -298,6 +298,15 @@
       },
       "heating_water_target": {
         "name": "Alvo da água (aquecimento)"
+      },
+      "hwhp_holiday_days": {
+        "name": "Dias de férias"
+      },
+      "hwhp_disinfection_interval": {
+        "name": "Intervalo da desinfeção"
+      },
+      "hwhp_disinfection_hour": {
+        "name": "Hora da desinfeção"
       }
     },
     "water_heater": {

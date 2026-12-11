@@ -298,6 +298,15 @@
       },
       "cooling_room_target": {
         "name": "Consigne ambiante refroidissement"
+      },
+      "hwhp_holiday_days": {
+        "name": "Jours de vacances"
+      },
+      "hwhp_disinfection_interval": {
+        "name": "Intervalle anti-légionelle"
+      },
+      "hwhp_disinfection_hour": {
+        "name": "Heure anti-légionelle"
       }
     },
     "water_heater": {

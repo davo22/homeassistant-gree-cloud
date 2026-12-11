@@ -108,10 +108,81 @@ async def test_nothing_is_sent_without_the_settings(
 async def test_an_unacknowledged_command_is_an_error(
     hass: HomeAssistant, unit: FakeUnit, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("custom_components.gree_cloud.switch._HWHP_COMMAND_TIMEOUT", 0.25)
+    monkeypatch.setattr("custom_components.gree_cloud.hwhp_functions.HWHP_COMMAND_TIMEOUT", 0.25)
     unit.acks_commands = False
     unit.executes_commands = False
     with pytest.raises(HomeAssistantError, match="did not acknowledge the command"):
         await call(hass, "switch", "turn_on", HOLIDAY)
     assert unit.commands == [{"HolidaySwitch": 1, "HolidayCycle": 7}]
     assert hass.states.get(HOLIDAY).state == "off"
+
+
+# -- the settings ---------------------------------------------------------
+#
+# Changing one in Gree+ sends the whole command again, with the function as it
+# is and the new value (captured: 7 -> 8 days, then 30 days and 23 h while on):
+#
+#     {"opt": ["DisinfectSwitch", "DisinfectCycle", "DisinfectHour"], "p": [1, 8, 12]}
+#     {"opt": ["DisinfectSwitch", "DisinfectCycle", "DisinfectHour"], "p": [1, 30, 23]}
+
+HOLIDAY_DAYS = "number.water_heater_holiday_days"
+INTERVAL = "number.water_heater_disinfection_interval"
+HOUR = "number.water_heater_disinfection_hour"
+
+
+async def test_the_settings_are_shown(hass: HomeAssistant, unit: FakeUnit) -> None:
+    days = hass.states.get(HOLIDAY_DAYS)
+    assert days.state == "7"
+    assert (days.attributes["min"], days.attributes["max"]) == (3, 120)
+    assert days.attributes["unit_of_measurement"] == "d"
+    interval = hass.states.get(INTERVAL)
+    assert interval.state == "7"
+    assert (interval.attributes["min"], interval.attributes["max"]) == (1, 30)
+    assert interval.attributes["unit_of_measurement"] == "d"
+    hour = hass.states.get(HOUR)
+    assert hour.state == "12"
+    assert (hour.attributes["min"], hour.attributes["max"]) == (0, 23)
+
+
+@pytest.mark.parametrize(
+    ("entity", "value", "command"),
+    [
+        (HOLIDAY_DAYS, 6, {"HolidaySwitch": 0, "HolidayCycle": 6}),
+        (INTERVAL, 8, {"DisinfectSwitch": 0, "DisinfectCycle": 8, "DisinfectHour": 12}),
+        (HOUR, 23, {"DisinfectSwitch": 0, "DisinfectCycle": 7, "DisinfectHour": 23}),
+    ],
+)
+async def test_a_setting_is_sent_with_the_function_as_it_is(
+    hass: HomeAssistant, unit: FakeUnit, poll, entity: str, value: int, command: dict[str, Any]
+) -> None:
+    await call(hass, "number", "set_value", entity, value=value)
+    assert unit.commands == [command]
+    assert hass.states.get(entity).state == str(value)
+    await poll()
+    assert hass.states.get(entity).state == str(value)
+    assert hass.states.get(HOLIDAY).state == "off"
+    assert hass.states.get(DISINFECTION).state == "off"
+
+
+async def test_a_setting_keeps_the_function_on(
+    hass: HomeAssistant, unit: FakeUnit
+) -> None:
+    await call(hass, "switch", "turn_on", DISINFECTION)
+    unit.forget()
+    await call(hass, "number", "set_value", INTERVAL, value=30)
+    await call(hass, "number", "set_value", HOUR, value=23)
+    assert unit.commands == [
+        {"DisinfectSwitch": 1, "DisinfectCycle": 30, "DisinfectHour": 12},
+        {"DisinfectSwitch": 1, "DisinfectCycle": 30, "DisinfectHour": 23},
+    ]
+
+
+@pytest.mark.parametrize(
+    ("entity", "value"), [(HOLIDAY_DAYS, 2), (HOLIDAY_DAYS, 121), (INTERVAL, 31), (INTERVAL, 0), (HOUR, 24)]
+)
+async def test_nothing_is_sent_out_of_range(
+    hass: HomeAssistant, unit: FakeUnit, entity: str, value: int
+) -> None:
+    with pytest.raises(Exception):
+        await call(hass, "number", "set_value", entity, value=value)
+    assert unit.commands == []
