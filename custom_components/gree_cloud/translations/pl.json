@@ -122,6 +122,12 @@
       },
       "versati_fast_hot_water": {
         "name": "Szybkie grzanie wody"
+      },
+      "hwhp_holiday_mode": {
+        "name": "Tryb urlopowy"
+      },
+      "hwhp_disinfection": {
+        "name": "Dezynfekcja"
       }
     },
     "climate": {
@@ -303,6 +309,15 @@
       },
       "heating_water_target": {
         "name": "Zadana temperatura wody (grzanie)"
+      },
+      "hwhp_holiday_days": {
+        "name": "Dni urlopu"
+      },
+      "hwhp_disinfection_interval": {
+        "name": "Interwał dezynfekcji"
+      },
+      "hwhp_disinfection_hour": {
+        "name": "Godzina dezynfekcji"
       }
     },
     "water_heater": {

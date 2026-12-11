@@ -1,5 +1,5 @@
 {
-  "description": "Gree Hombask hot water heat pump (U-WB04BRT13 V1.47, protocol V3.2.M), built from the status push in #74: off, idle, 53 C in the tank, target 55 C. It answers 0 for columns it does not have. compEng1Flag is not in that push; the reporter described it later in #74 as 0/1, 0 while the unit is idle.",
+  "description": "Gree Hombask hot water heat pump (U-WB04BRT13 V1.47, protocol V3.2.M), built from the status push in #74: off, idle, 53 C in the tank, target 55 C. It answers 0 for columns it does not have. compEng1Flag is not in that push; the reporter described it later in #74 as 0/1, 0 while the unit is idle. HolidayCycle, DisinfectCycle and DisinfectHour are from the full status push in #74; the Gree+ app sends them along with HolidaySwitch and DisinfectSwitch.",
   "record": {
     "name": "Water Heater",
     "mac": "aa0000000003",
@@ -44,7 +44,10 @@
     "BwBoard": 0,
     "DisinfectSwitch": 0,
     "DisinfectStatus": 0,
+    "DisinfectCycle": 7,
+    "DisinfectHour": 12,
     "HolidaySwitch": 0,
+    "HolidayCycle": 7,
     "Sch1": 1,
     "Wtmr1StartHr": 10,
     "Wtmr1StartMin": 30,

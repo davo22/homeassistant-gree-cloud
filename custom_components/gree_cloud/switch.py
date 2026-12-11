@@ -29,6 +29,7 @@ from .coordinator import (
 )
 from .entity import GreeCloudEntity
 from .heatpump import function_offered
+from .hwhp_functions import HWHP_DISINFECTION, HWHP_HOLIDAY, hwhp_send_function
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -144,6 +145,27 @@ HEATPUMP_FUNCTION_SWITCHES: tuple[GreeCloudSwitchEntityDescription, ...] = tuple
 )
 
 
+@dataclass(kw_only=True, frozen=True)
+class GreeCloudHWHPSwitchEntityDescription(SwitchEntityDescription):
+    """A hot water heat pump function: its flag first, then its settings."""
+
+    function: tuple[str, ...]
+
+
+HWHP_SWITCHES: tuple[GreeCloudHWHPSwitchEntityDescription, ...] = (
+    GreeCloudHWHPSwitchEntityDescription(
+        key="hwhp_holiday_mode",
+        translation_key="hwhp_holiday_mode",
+        function=HWHP_HOLIDAY,
+    ),
+    GreeCloudHWHPSwitchEntityDescription(
+        key="hwhp_disinfection",
+        translation_key="hwhp_disinfection",
+        function=HWHP_DISINFECTION,
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: GreeCloudConfigEntry,
@@ -164,7 +186,13 @@ async def async_setup_entry(
                 if description.command_key in approved
             )
             return
-        if is_hwhp_device(coordinator) or is_pool_device(coordinator):
+        if is_hwhp_device(coordinator):
+            async_add_entities(
+                GreeCloudHWHPSwitch(coordinator, description)
+                for description in HWHP_SWITCHES
+            )
+            return
+        if is_pool_device(coordinator):
             return
         async_add_entities(
             [
@@ -234,6 +262,42 @@ class GreeCloudSwitch(GreeCloudEntity, SwitchEntity):
         description.set_value_fn(self.coordinator.device, value)
         await self.coordinator.push_state_update()
         self.async_write_ha_state()
+
+
+class GreeCloudHWHPSwitch(GreeCloudEntity, SwitchEntity):
+    """Holiday mode or disinfection of a hot water heat pump."""
+
+    _attr_device_class = SwitchDeviceClass.SWITCH
+    entity_description: GreeCloudHWHPSwitchEntityDescription
+
+    def __init__(
+        self,
+        coordinator: CloudDeviceDataUpdateCoordinator,
+        description: GreeCloudHWHPSwitchEntityDescription,
+    ) -> None:
+        """Initialize the switch."""
+        super().__init__(coordinator)
+        self.entity_description = description
+        self._attr_unique_id = f"{coordinator.device.device_info.mac}_{description.key}"
+
+    @property
+    def is_on(self) -> bool | None:
+        """Return if the function is on."""
+        flag = self.entity_description.function[0]
+        value = self.coordinator.device.raw_properties.get(flag)
+        return bool(value) if value in (0, 1) else None
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Turn the function on."""
+        await self._async_send(1)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Turn the function off."""
+        await self._async_send(0)
+
+    async def _async_send(self, value: int) -> None:
+        function = self.entity_description.function
+        await hwhp_send_function(self.coordinator, function, {function[0]: value})
 
 
 class GreeCloudBeeperSwitch(GreeCloudEntity, SwitchEntity, RestoreEntity):

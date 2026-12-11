@@ -122,6 +122,12 @@
       },
       "versati_fast_hot_water": {
         "name": "Fast hot water"
+      },
+      "hwhp_holiday_mode": {
+        "name": "Holiday mode"
+      },
+      "hwhp_disinfection": {
+        "name": "Disinfection"
       }
     },
     "climate": {
@@ -292,6 +298,15 @@
       },
       "cooling_room_target": {
         "name": "Cooling room target"
+      },
+      "hwhp_holiday_days": {
+        "name": "Holiday days"
+      },
+      "hwhp_disinfection_interval": {
+        "name": "Disinfection interval"
+      },
+      "hwhp_disinfection_hour": {
+        "name": "Disinfection hour"
       }
     },
     "water_heater": {

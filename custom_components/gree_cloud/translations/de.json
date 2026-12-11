@@ -122,6 +122,12 @@
       },
       "versati_fast_hot_water": {
         "name": "Schnelle Warmwasserbereitung"
+      },
+      "hwhp_holiday_mode": {
+        "name": "Urlaubsmodus"
+      },
+      "hwhp_disinfection": {
+        "name": "Legionellenschutz"
       }
     },
     "climate": {
@@ -292,6 +298,15 @@
       },
       "heating_water_target": {
         "name": "Wassersoll Heizen"
+      },
+      "hwhp_holiday_days": {
+        "name": "Urlaubstage"
+      },
+      "hwhp_disinfection_interval": {
+        "name": "Legionellenschutz-Intervall"
+      },
+      "hwhp_disinfection_hour": {
+        "name": "Legionellenschutz-Uhrzeit"
       }
     },
     "water_heater": {

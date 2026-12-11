@@ -100,6 +100,8 @@ Created for Gree WHIO / Hot Water Heat Pump devices (auto-detected):
 - **Current Temperature**: Live tank water temperature
 - **Sensors**: tank bottom, outdoor, discharge, outdoor coil and tank coil temperature, each only when the unit reports it
 - **Binary sensors**: backup heater, outdoor fan, defrosting, pump, error (raw codes as attributes), disinfection enabled and running, holiday mode
+- **Switches**: holiday mode and disinfection
+- **Numbers**: holiday days (3–120), disinfection interval (1–30 days) and hour (0–23), as in Gree+. Like in the app, they change only while their function is on: the unit ignores a new value while it is off. Each change is sent the way the app sends it: the whole function, with the values the unit already has for everything else
 
 ### Swimming-Pool Heat Pump — Climate Entity
 
