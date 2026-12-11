@@ -11,6 +11,7 @@ from homeassistant.components.number import (
 from homeassistant.const import UnitOfTemperature, UnitOfTime
 
 from homeassistant.core import callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .const import (
@@ -32,7 +33,9 @@ class HWHPNumberEntityDescription(NumberEntityDescription):
     function: tuple[str, ...]
 
 
-# Ranges as Gree+ offers them; 30 days and 23 h were sent and accepted.
+# Ranges as Gree+ offers them; 30 days and 23 h were sent and accepted. A unit
+# acknowledges a new value sent with its function off and keeps the old one, so
+# a value is only sent while the function is on, as Gree+ does.
 HWHP_NUMBERS: tuple[HWHPNumberEntityDescription, ...] = (
     HWHPNumberEntityDescription(
         key=HWHP_PROP_HOLIDAY_CYCLE,
@@ -141,6 +144,11 @@ class HWHPNumber(GreeCloudEntity, NumberEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         description = self.entity_description
+        if self.coordinator.device.raw_properties.get(description.function[0]) != 1:
+            name = "Holiday mode" if description.function == HWHP_HOLIDAY else "Disinfection"
+            raise HomeAssistantError(
+                f"{name} is off: turn it on to change this, the unit ignores it while off"
+            )
         await hwhp_send_function(
             self.coordinator, description.function, {description.key: int(value)}
         )
