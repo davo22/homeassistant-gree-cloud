@@ -122,6 +122,12 @@
       },
       "versati_fast_hot_water": {
         "name": "Eau chaude rapide"
+      },
+      "hwhp_holiday_mode": {
+        "name": "Mode vacances"
+      },
+      "hwhp_disinfection": {
+        "name": "Anti-légionelle"
       }
     },
     "climate": {

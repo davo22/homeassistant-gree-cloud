@@ -66,6 +66,10 @@ HWHP_PROP_PUMP = "pumpFlag"
 HWHP_PROP_DISINFECT_ON = "DisinfectSwitch"
 HWHP_PROP_DISINFECT_RUNNING = "DisinfectStatus"
 HWHP_PROP_HOLIDAY = "HolidaySwitch"
+# Sent back by Gree+ with every DisinfectSwitch / HolidaySwitch command.
+HWHP_PROP_DISINFECT_CYCLE = "DisinfectCycle"  # days between disinfections
+HWHP_PROP_DISINFECT_HOUR = "DisinfectHour"  # hour of the day it starts
+HWHP_PROP_HOLIDAY_CYCLE = "HolidayCycle"  # days of holiday mode
 HWHP_ERROR_PROPS = ("AllErr", "ErrHeat", "JFerr", "BwErr")
 # 0/1, follows the unit starting and stopping heating within a minute (#74).
 HWHP_PROP_COMPRESSOR = "compEng1Flag"

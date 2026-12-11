@@ -122,6 +122,12 @@
       },
       "versati_fast_hot_water": {
         "name": "Schnelle Warmwasserbereitung"
+      },
+      "hwhp_holiday_mode": {
+        "name": "Urlaubsmodus"
+      },
+      "hwhp_disinfection": {
+        "name": "Legionellenschutz"
       }
     },
     "climate": {

@@ -29,7 +29,10 @@ async def test_it_is_a_water_heater_not_an_air_conditioner(
 ) -> None:
     """A unit that reports a tank temperature gets no climate entity or AC switches."""
     assert hass.states.async_entity_ids("climate") == []
-    assert hass.states.async_entity_ids("switch") == []
+    assert sorted(hass.states.async_entity_ids("switch")) == [
+        "switch.water_heater_disinfection",
+        "switch.water_heater_holiday_mode",
+    ]
     assert hass.states.async_entity_ids("water_heater") == [HEATER]
 
 

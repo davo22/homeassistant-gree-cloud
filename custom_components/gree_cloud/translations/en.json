@@ -122,6 +122,12 @@
       },
       "versati_fast_hot_water": {
         "name": "Fast hot water"
+      },
+      "hwhp_holiday_mode": {
+        "name": "Holiday mode"
+      },
+      "hwhp_disinfection": {
+        "name": "Disinfection"
       }
     },
     "climate": {
