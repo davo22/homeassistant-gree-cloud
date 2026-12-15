@@ -14,6 +14,9 @@ from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers.selector import (
     EntitySelector,
     EntitySelectorConfig,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -21,6 +24,8 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
+    CONF_AUTO_PANEL,
+    CONF_PANELS,
     CONF_EXTERNAL_TEMPERATURE_SENSORS,
     CONF_SERVER,
     DOMAIN,
@@ -28,6 +33,9 @@ from .const import (
     OPT_DEVICE,
     OPT_TEMPERATURE_SENSOR,
 )
+
+from .coordinator import is_heatpump_device
+from .panel import settings
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -74,6 +82,7 @@ class GreeCloudConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 return self.async_create_entry(
                     title=f"Gree Cloud ({user_input[CONF_USERNAME]})",
                     data=user_input,
+                    options={CONF_AUTO_PANEL: True},
                 )
 
             except ValueError as err:
@@ -105,7 +114,7 @@ class GreeCloudConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class GreeCloudOptionsFlow(config_entries.OptionsFlow):
-    """Per-device options: an external sensor for the current temperature (#10).
+    """Per-device sensor overrides and optional Versati panel settings.
 
     Step 1 picks the device, step 2 picks (or clears) the sensor. The result is
     stored as ``options[CONF_EXTERNAL_TEMPERATURE_SENSORS] = {mac: entity_id}``;
@@ -135,6 +144,9 @@ class GreeCloudOptionsFlow(config_entries.OptionsFlow):
             return self.async_abort(reason="no_devices")
 
         if user_input is not None:
+            if user_input[OPT_DEVICE].startswith("panel:"):
+                self._mac = user_input[OPT_DEVICE].removeprefix("panel:")
+                return await self.async_step_panel()
             self._mac = user_input[OPT_DEVICE]
             return await self.async_step_device()
 
@@ -146,6 +158,10 @@ class GreeCloudOptionsFlow(config_entries.OptionsFlow):
             )
             for mac, name in devices.items()
         ]
+        for coordinator in self.config_entry.runtime_data.coordinators:
+            if is_heatpump_device(coordinator) and coordinator.device_kind == "heatpump":
+                mac = coordinator.device.device_info.mac
+                options.append(SelectOptionDict(value=f"panel:{mac}", label=f"Gree Versati · {devices[mac]}"))
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
@@ -188,4 +204,57 @@ class GreeCloudOptionsFlow(config_entries.OptionsFlow):
             step_id="device",
             data_schema=schema,
             description_placeholders={"device": self._devices().get(self._mac, self._mac)},
+        )
+
+    async def async_step_panel(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        """Store independent panel settings for the selected pump."""
+        assert self._mac is not None
+        current = settings(self.config_entry, self._mac)
+        errors = {}
+        if user_input is not None:
+            current = dict(user_input)
+            source = current["price_source"]
+            for mode, field in (("fixed", "price"), ("entity", "price_entity")):
+                if mode != source:
+                    current.pop(field, None)
+                elif current.get(field) is None:
+                    errors[field] = "price_required"
+            if not errors:
+                panels = dict(self.config_entry.options.get(CONF_PANELS, {}))
+                panels[self._mac] = current
+                return self.async_create_entry(
+                    title="", data={**self.config_entry.options, CONF_PANELS: panels}
+                )
+
+        schema = vol.Schema({
+            vol.Required("enabled", default=current["enabled"]): bool,
+            vol.Required("advanced", default=current["advanced"]): bool,
+            vol.Required("language", default=current["language"]): vol.In({
+                "auto": "Home Assistant", "en": "English", "el": "Ελληνικά",
+            }),
+            vol.Required("price_source", default=current["price_source"]): SelectSelector(
+                SelectSelectorConfig(
+                    options=["disabled", "fixed", "entity"],
+                    translation_key="price_source",
+                    mode=SelectSelectorMode.DROPDOWN,
+                )
+            ),
+            vol.Optional("price_entity"): EntitySelector(
+                EntitySelectorConfig(domain=["sensor", "input_number"])
+            ),
+            vol.Optional("price"): NumberSelector(
+                NumberSelectorConfig(min=0, step="any", mode=NumberSelectorMode.BOX)
+            ),
+            vol.Optional("indoor"): EntitySelector(
+                EntitySelectorConfig(domain="sensor", device_class="temperature", multiple=True)
+            ),
+            vol.Optional("outdoor"): EntitySelector(
+                EntitySelectorConfig(domain="sensor", device_class="temperature")
+            ),
+        })
+        return self.async_show_form(
+            step_id="panel",
+            errors=errors,
+            data_schema=self.add_suggested_values_to_schema(schema, current),
+            description_placeholders={"device": self._devices()[self._mac]},
         )
