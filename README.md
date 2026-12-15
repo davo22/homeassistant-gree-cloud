@@ -138,6 +138,36 @@ Created only for values the unit actually reports:
 - **Compressor frequency** (diagnostic)
 - **Outdoor temperature** and **compressor temperature** (diagnostic)
 
+### Gree Versati sidebar panel
+
+New accounts automatically get a read-only **Gree Versati** page when the
+first supported air-to-water unit is recognised. Existing accounts can opt
+in under **Settings → Devices & services → Gree Climate Cloud → Configure**.
+Pick **Gree Versati · [device name]**. Each unit can be shown or hidden
+independently. The panel appears at `/gree-versati` if that path is free.
+It leaves user dashboards and their resources untouched.
+
+Use the unit selector to switch between enabled pumps. Overview, Telemetry,
+Heating, Hot water, Energy, Performance, Diagnostics and Insights adapt to
+available entities. Telemetry uses the calendar report where available and
+falls back to the pump's HA entities. Disable advanced telemetry to hide the
+tab. This is a display preference, not an access restriction.
+
+- Panel language follows the frontend (English or Greek, with English fallback).
+- Optional room and outdoor sensors are display inputs only.
+- Set **Electricity price source** per pump. **Disabled** (default) shows
+  energy only. **Fixed price** takes a number per kWh, e.g. `0.13`.
+  **Entity** uses a `sensor` or `input_number` in the HA currency per kWh
+  (e.g. `EUR/kWh` or `€/kWh`). A unitless value is assumed to use that rate.
+  Unavailable or incompatible prices hide estimates. Changing the price
+  recalculates all displayed days at the current rate. Historical tariffs
+  are not tracked. Missing days are excluded from totals.
+- Temperature graphs and reported heater/defrost intervals use HA history.
+  Energy uses calendar data and daily statistics where available.
+- The panel ships with the integration. No separate Lovelace resource,
+  external scripts or additional broker are required. The panel is removed
+  when the last participating entry unloads.
+
 ### Switch Entities
 
 Created for air conditioner and heat pump devices only (not hot water heat pumps):

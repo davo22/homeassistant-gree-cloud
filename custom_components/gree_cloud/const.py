@@ -11,6 +11,8 @@ CONF_PASSWORD = "password"
 # the unit's own room temperature reading (#10). Older ducted/central units
 # expose no indoor sensor and report the setpoint instead.
 CONF_EXTERNAL_TEMPERATURE_SENSORS = "external_temperature_sensors"
+CONF_AUTO_PANEL = "versati_auto_panel"
+CONF_PANELS = "versati_panels"
 OPT_DEVICE = "device"
 OPT_TEMPERATURE_SENSOR = "temperature_sensor"
 

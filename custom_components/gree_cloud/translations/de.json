@@ -314,7 +314,7 @@
     "step": {
       "init": {
         "title": "Gree Climate Cloud Optionen",
-        "description": "Gerät wählen, dessen aktuelle Temperatur von einem anderen Sensor kommen soll.",
+        "description": "Gerät für den Temperatursensor oder ein Gree Versati Panel wählen.",
         "data": {
           "device": "Gerät"
         }
@@ -325,10 +325,36 @@
         "data": {
           "temperature_sensor": "Temperatursensor"
         }
+      },
+      "panel": {
+        "title": "Gree Versati",
+        "description": "Anzeige für {device}. Optionaler Preis pro kWh in der Währung von Home Assistant.",
+        "data": {
+          "enabled": "In der Seitenleiste anzeigen",
+          "advanced": "Rohdaten anzeigen",
+          "language": "Sprache",
+          "price": "Festpreis pro kWh",
+          "indoor": "Innentemperatursensoren",
+          "outdoor": "Außentemperatursensor",
+          "price_source": "Strompreisquelle",
+          "price_entity": "Preisentität pro kWh"
+        }
       }
     },
     "abort": {
       "no_devices": "Noch keine Geräte gefunden; Optionen öffnen, sobald die Integration geladen ist."
+    },
+    "error": {
+      "price_required": "Preis eingeben oder die entsprechende Entität auswählen."
+    }
+  },
+  "selector": {
+    "price_source": {
+      "options": {
+        "disabled": "Deaktiviert",
+        "fixed": "Festpreis",
+        "entity": "Entität"
+      }
     }
   }
 }

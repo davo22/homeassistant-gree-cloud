@@ -325,7 +325,7 @@
     "step": {
       "init": {
         "title": "Opcje Gree Climate Cloud",
-        "description": "Wybierz jednostkę, której temperatura bieżąca ma pochodzić z innego czujnika.",
+        "description": "Wybierz urządzenie dla czujnika temperatury lub panel Gree Versati.",
         "data": {
           "device": "Jednostka"
         }
@@ -336,10 +336,36 @@
         "data": {
           "temperature_sensor": "Czujnik temperatury"
         }
+      },
+      "panel": {
+        "title": "Gree Versati",
+        "description": "Ustawienia dla {device}. Opcjonalna cena za kWh w walucie Home Assistant.",
+        "data": {
+          "enabled": "Pokaż na pasku bocznym",
+          "advanced": "Surowa telemetria",
+          "language": "Język",
+          "price": "Stała cena za kWh",
+          "indoor": "Czujniki temperatury wewnętrznej",
+          "outdoor": "Czujnik temperatury zewnętrznej",
+          "price_source": "Źródło ceny energii",
+          "price_entity": "Encja ceny za kWh"
+        }
       }
     },
     "abort": {
       "no_devices": "Nie wykryto jeszcze jednostek; otwórz opcje po załadowaniu integracji."
+    },
+    "error": {
+      "price_required": "Wprowadź cenę lub wybierz odpowiednią encję."
+    }
+  },
+  "selector": {
+    "price_source": {
+      "options": {
+        "disabled": "Wyłączone",
+        "fixed": "Stała cena",
+        "entity": "Encja"
+      }
     }
   }
 }

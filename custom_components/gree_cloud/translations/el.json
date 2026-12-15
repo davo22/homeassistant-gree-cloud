@@ -1,0 +1,49 @@
+{
+  "options": {
+    "step": {
+      "init": {
+        "title": "Επιλογές Gree Climate Cloud",
+        "data": {
+          "device": "Μονάδα"
+        },
+        "description": "Επίλεξε μονάδα για τον αισθητήρα θερμοκρασίας ή πίνακα Gree Versati."
+      },
+      "device": {
+        "title": "Εξωτερικός αισθητήρας",
+        "description": "Πηγή θερμοκρασίας για {device}. Άφησέ το κενό για την ένδειξη της μονάδας.",
+        "data": {
+          "temperature_sensor": "Αισθητήρας θερμοκρασίας"
+        }
+      },
+      "panel": {
+        "title": "Gree Versati",
+        "description": "Ρυθμίσεις για {device}. Η προαιρετική τιμή είναι ανά kWh στο νόμισμα του Home Assistant.",
+        "data": {
+          "enabled": "Εμφάνιση στο μενού",
+          "advanced": "Αναλυτική τηλεμετρία",
+          "language": "Γλώσσα",
+          "price": "Σταθερή τιμή ανά kWh",
+          "indoor": "Αισθητήρες εσωτερικής θερμοκρασίας",
+          "outdoor": "Αισθητήρας εξωτερικής θερμοκρασίας",
+          "price_source": "Πηγή τιμής ρεύματος",
+          "price_entity": "Οντότητα τιμής ανά kWh"
+        }
+      }
+    },
+    "abort": {
+      "no_devices": "Δεν εντοπίστηκαν μονάδες ακόμα."
+    },
+    "error": {
+      "price_required": "Συμπλήρωσε την τιμή ή επίλεξε την οντότητα για αυτή την πηγή."
+    }
+  },
+  "selector": {
+    "price_source": {
+      "options": {
+        "disabled": "Απενεργοποιημένη",
+        "fixed": "Σταθερή τιμή",
+        "entity": "Οντότητα"
+      }
+    }
+  }
+}

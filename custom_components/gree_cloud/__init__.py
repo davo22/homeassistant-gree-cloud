@@ -21,6 +21,8 @@ from .coordinator import (
     GreeCloudRuntimeData,
 )
 
+from .panel import async_watch_panel
+
 _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS = [
@@ -182,6 +184,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: GreeCloudConfigEntry) ->
         # take tens of seconds (transport and addressing probes on commercial
         # controllers, #6); done inline it pushed the entry setup past Home
         # Assistant's limit and the whole integration got cancelled.
+        async_watch_panel(hass, entry)
         discovery = CloudDiscoveryService(hass, entry, api)
         entry.async_create_background_task(
             hass,
