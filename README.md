@@ -129,6 +129,22 @@ Created for Gree Versati model 9300 air-to-water heat pumps, including Arthur Ma
 - **Functions**: switches for quiet mode, weather-dependent mode, disinfection and fast hot water (Silence, Compensation mode, Disinfect and Rapid in Gree+), on a Versati 5. Fast hot water is only offered while the mode includes hot water, weather-dependent mode not in Hot water mode
 - **Operation Modes**: Heating, domestic hot water (DHW), combined heating/DHW, and cooling modes when supported, through a separate select entity and as presets on the thermostats
 
+#### Calendar diagnostics (Versati IV, model 9300)
+
+On series 1 units that send calendar arrays, the **Energy today** sensor
+also exposes `versati_report`. It contains the latest calendar message's
+UTC receipt time (`received`), allowlisted protocol values (`fields`) and
+the most recent observed change time per field (`changed`). The first
+report after setup establishes a baseline. Partial state updates without
+a calendar leave the report timestamp unchanged.
+
+For example, `fields.EleNov[14]` is the November 15 slot in tenths of a
+kWh. Zero-filled slots may be placeholders. A spare February 29 slot can
+contain -1. The arrays have no year label. Identifiers are masked and the
+report is excluded from Recorder. No extra device requests are sent.
+The power switch indicates that the unit is enabled. Compressor activity
+and outdoor temperature cannot be inferred from these water readings.
+
 ### Sensors (air conditioners)
 
 Created only for values the unit actually reports:

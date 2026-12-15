@@ -841,3 +841,47 @@ async def test_series7_without_usable_setpoints_gets_no_entities(
     await poll()
     assert hass.states.get(WATER7) is not None
 
+
+
+async def test_calendar_report_diagnostics(
+    hass: HomeAssistant, cloud, series1, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A Versati IV calendar push updates diagnostics without changing the meter."""
+    monkeypatch.setattr(
+        sensor_platform, "now",
+        lambda: datetime(2026, 12, 1, tzinfo=ZoneInfo("Europe/Athens")),
+    )
+    december = [343, 227] + [0] * 29  # Calendar report from #105.
+    unit = await series1(
+        EleToday=None, EleDec=december, Quiet=0, header="private", host="private",
+    )
+    sensor = "sensor.heat_pump_energy_today"
+    report = hass.states.get(sensor).attributes["versati_report"]
+    assert report["fields"]["EleDec"] == december
+    assert report["fields"]["header"] == report["fields"]["host"] == "[redacted]"
+    assert "private" not in str(report)
+    assert report["changed"] == {}
+    assert datetime.fromisoformat(report["received"]).utcoffset().total_seconds() == 0
+
+    await cloud.push(unit, Quiet=1)
+    await settle(hass, cloud)
+    changed = hass.states.get(sensor).attributes["versati_report"]
+    assert changed["fields"]["Quiet"] == 1
+    assert changed["changed"] == {"Quiet": changed["received"]}
+    assert report["fields"]["Quiet"] == 0
+
+    # A delta cannot refresh the timestamp of a calendar message.
+    await cloud.push(unit, keys=["Pow", "Quiet"], Quiet=0)
+    await settle(hass, cloud)
+    assert hass.states.get(sensor).attributes["versati_report"] == changed
+    assert hass.states.get(sensor).state == "34.3"
+    assert unit.commands == []
+    assert "versati_report" in sensor_platform.GreeCloudSensor._unrecorded_attributes
+
+
+async def test_no_calendar_report_on_other_series1_units(
+    hass: HomeAssistant, cloud, series1
+) -> None:
+    """The Versati 5 in #75 supplies EleToday and RealtimeCOP directly."""
+    await series1()
+    assert "versati_report" not in hass.states.get("sensor.heat_pump_energy_today").attributes

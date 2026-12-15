@@ -354,6 +354,16 @@ class GreeCloudSensor(GreeCloudEntity, SensorEntity):
     """Generic Gree Cloud sensor entity."""
 
     entity_description: GreeCloudSensorEntityDescription
+    _unrecorded_attributes = frozenset({"versati_report"})
+
+    @property
+    def extra_state_attributes(self) -> dict | None:
+        """Show the latest calendar report without storing it with every reading."""
+        if self.entity_description.key == "versati_energy_today":
+            report = self.coordinator.device.versati_report
+            if report is not None:
+                return {"versati_report": report}
+        return None
 
     def __init__(
         self,

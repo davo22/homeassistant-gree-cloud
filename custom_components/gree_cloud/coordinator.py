@@ -84,6 +84,7 @@ from .const import (
 )
 
 from .heatpump import (TEMPERATURE_PAIRS, WritePolicy, classify, decode_values, model_profile, prepare_command, status_columns, verify_command_reply, user_control_policy)
+from .versati_report import VersatiReport, update_report
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -216,6 +217,7 @@ class HWHPAwareCloudDevice(CloudDevice):
         # answered, and who wants to hear about it.
         self.push_count = 0
         self.status_answered = False
+        self.versati_report: VersatiReport | None = None
         self.push_listener = None
         self._in_mqtt_callback = False
         self._requests_heard_on = None
@@ -383,6 +385,7 @@ class HWHPAwareCloudDevice(CloudDevice):
         )
         super().handle_state_update(**kwargs)
         if pushed:
+            self.versati_report = update_report(self.versati_report, kwargs)
             self._state_pushed()
 
     async def async_heatpump_command(self, key: str, value: Any) -> dict:
