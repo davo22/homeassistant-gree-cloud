@@ -75,6 +75,7 @@ from .const import (
     POOL_PROP_WMOD,
     PROP_COMPRESSOR_FREQ,
     PROP_COMPRESSOR_TEMP,
+    PROP_UV_LAMP,
     PROP_ENERGY_TOTAL,
     PROP_OUTDOOR_TEMP,
     PROP_POWER_REDUCE_GEAR,
@@ -462,6 +463,10 @@ class HWHPAwareCloudDevice(CloudDevice):
             columns = _STANDARD_PROPS + [HWHP_PROP_WATER_TEMP] + _SENSOR_EXTRA_PROPS
         if self.is_sub_device:
             columns = [*columns, PROP_ROOM_TEMP]
+        elif not (isinstance(water, (int, float)) and water > 0):
+            # Only units with their own module: a module in front of several
+            # units is the one most likely to drop a longer request.
+            columns = [*columns, PROP_UV_LAMP]
         return columns
 
     async def _update_in_chunks(self) -> None:

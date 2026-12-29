@@ -105,6 +105,9 @@
       "health_mode": {
         "name": "Mode santé"
       },
+      "uv_lamp": {
+        "name": "Lampe UV"
+      },
       "beeper": {
         "name": "Bip"
       },

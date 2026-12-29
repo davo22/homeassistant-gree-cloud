@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 from homeassistant.core import HomeAssistant, State
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import mock_restore_cache
 
 from custom_components.gree_cloud.const import CONF_EXTERNAL_TEMPERATURE_SENSORS
@@ -446,3 +447,35 @@ async def test_energy_counter(hass: HomeAssistant, cloud, setup_integration, pol
 async def test_no_energy_sensor_without_the_counter(hass: HomeAssistant, cloud, unit: FakeUnit) -> None:
     assert hass.states.get("sensor.living_room_energy") is None
 
+
+
+# -- UV lamp --------------------------------------------------------------
+
+
+async def test_uv_lamp_sends_uvccontrol(
+    hass: HomeAssistant, cloud, setup_integration, poll
+) -> None:
+    """The lamp is its own property, not Health."""
+    unit = cloud.add("split_ac")
+    entry = await setup_integration()
+    registry = er.async_get(hass)
+    entity = "switch.living_room_uv_lamp"
+    assert registry.async_get(entity).disabled
+    registry.async_update_entity(entity, disabled_by=None)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await settle(hass, cloud)
+    assert hass.states.get(entity).state == "off"
+
+    unit.forget()
+    await call(hass, "switch", "turn_on", entity)
+    await call(hass, "switch", "turn_off", entity)
+    assert unit.commands == [{"UvcControl": 1}, {"UvcControl": 0}]
+
+
+async def test_no_uv_lamp_on_a_unit_that_does_not_report_it(
+    hass: HomeAssistant, cloud, setup_integration
+) -> None:
+    unit = cloud.add("split_ac")
+    del unit.state["UvcControl"]
+    await setup_integration()
+    assert er.async_get(hass).async_get("switch.living_room_uv_lamp") is None

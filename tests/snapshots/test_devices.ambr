@@ -786,6 +786,16 @@
         'translation_key': 'quiet',
         'unique_id': 'aa0000000001_Quiet',
       }),
+      'switch.living_room_uv_lamp': dict({
+        'attributes': None,
+        'category': None,
+        'device': 'Living Room',
+        'disabled_by': 'integration',
+        'name': 'UV lamp',
+        'state': None,
+        'translation_key': 'uv_lamp',
+        'unique_id': 'aa0000000001_UV lamp',
+      }),
       'switch.living_room_xfan': dict({
         'attributes': dict({
           'device_class': 'switch',
