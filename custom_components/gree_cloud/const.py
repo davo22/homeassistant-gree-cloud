@@ -111,6 +111,7 @@ PROP_POWER_REDUCE_TYPE = "PowReduceType"
 # 5.6 and 6.2 C (the earlier assumption of Fahrenheit gave 7.8 C). From #28
 # by gabidigab, who found the keys on a Clivia.
 PROP_OUTDOOR_TEMP = "OutEnvTem"
+PROP_UV_LAMP = "UvcControl"  # UV-C lamp, 0/1; separate from "Health"
 PROP_COMPRESSOR_TEMP = "CompressorTem"
 AC_TEMP_OFFSET = 40
 

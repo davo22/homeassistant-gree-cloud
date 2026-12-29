@@ -105,6 +105,9 @@
       "health_mode": {
         "name": "Gesundheitsmodus"
       },
+      "uv_lamp": {
+        "name": "UV-Lampe"
+      },
       "beeper": {
         "name": "Signalton"
       },

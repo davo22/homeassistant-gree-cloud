@@ -96,6 +96,9 @@
       "health_mode": {
         "default": "mdi:leaf"
       },
+      "uv_lamp": {
+        "default": "mdi:sun-wireless-outline"
+      },
       "beeper": {
         "default": "mdi:volume-high",
         "state": {

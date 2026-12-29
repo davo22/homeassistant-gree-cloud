@@ -230,6 +230,7 @@
       'PowReduceType',
       'OutEnvTem',
       'CompressorTem',
+      'UvcControl',
       'hid',
     ]),
     list([
@@ -448,6 +449,7 @@
       'PowReduceType',
       'OutEnvTem',
       'CompressorTem',
+      'UvcControl',
     ]),
   ])
 # ---
@@ -489,6 +491,7 @@
       'PowReduceType',
       'OutEnvTem',
       'CompressorTem',
+      'UvcControl',
       'hid',
     ]),
     list([
@@ -527,6 +530,7 @@
       'PowReduceType',
       'OutEnvTem',
       'CompressorTem',
+      'UvcControl',
     ]),
   ])
 # ---

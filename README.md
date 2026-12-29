@@ -11,7 +11,7 @@ This integration is based on a fork of the [greeclimate](https://github.com/cmro
 - 🌐 **Cloud-only device support** - Works with Gree devices that only communicate via cloud
 - 🔄 **Full climate control** - Temperature, mode, fan speed, swing modes
 - �️ **Hot water heat pump support** - Control Gree WHIO / Hot Water Heat Pump devices
-- 🎛️ **Additional switches** - Panel light, quiet mode, fresh air, XFan, health mode (AC/heat pump devices)
+- 🎛️ **Additional switches** - Panel light, quiet mode, fresh air, XFan, health mode, UV lamp (AC/heat pump devices)
 - 🔐 **Secure authentication** - Uses your existing Gree+ account credentials
 - 🌍 **Multi-region support** - Works with all Gree Cloud regions
 
@@ -147,6 +147,7 @@ Created for air conditioner and heat pump devices only (not hot water heat pumps
 - **Fresh Air**: Enable/disable fresh air intake
 - **XFan**: Enable/disable extra fan mode (helps dry coils)
 - **Health Mode**: Enable/disable anion/health mode (disabled by default)
+- **UV Lamp**: Turn the UV-C lamp on or off; separate from Health mode (only on units that report `UvcControl`, disabled by default)
 - **Beeper**: whether the unit beeps when it receives a command from Home Assistant. Off adds `Buzzer_ON_OFF=1` to every command; the setting lives in Home Assistant (the unit does not report it) and survives restarts. Found under the device's configuration section.
 
 ### Select Entities

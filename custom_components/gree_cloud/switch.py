@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NamedTuple
 
 from greeclimate_davo22.device import Device
 
@@ -19,7 +19,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from .const import DISPATCH_DEVICE_DISCOVERED
+from .const import DISPATCH_DEVICE_DISCOVERED, PROP_UV_LAMP
 from .coordinator import (
     CloudDeviceDataUpdateCoordinator,
     GreeCloudConfigEntry,
@@ -39,6 +39,7 @@ class GreeCloudSwitchEntityDescription(SwitchEntityDescription):
     set_value_fn: Callable[[Device, bool], None] | None = None
     command_key: str | None = None
     available_fn: Callable[[Device], bool] | None = None
+    exists_fn: Callable[[Device], bool] | None = None
 
 
 def _set_light(device: Device, value: bool) -> None:
@@ -64,6 +65,22 @@ def _set_xfan(device: Device, value: bool) -> None:
 def _set_anion(device: Device, value: bool) -> None:
     """Typed helper to set device anion property."""
     device.anion = value
+
+
+class _RawProp(NamedTuple):
+    """Stand-in for a ``Props`` member, for a key the library enum lacks."""
+
+    value: str
+
+
+def _uv_lamp(device: Device) -> bool | None:
+    value = device.raw_properties.get(PROP_UV_LAMP)
+    return bool(value) if value in (0, 1) else None
+
+
+def _set_uv_lamp(device: Device, value: bool) -> None:
+    """Stage the UV lamp property (``set_property`` only reads ``name.value``)."""
+    device.set_property(_RawProp(PROP_UV_LAMP), int(value))
 
 
 GREE_CLOUD_SWITCHES: tuple[GreeCloudSwitchEntityDescription, ...] = (
@@ -96,6 +113,16 @@ GREE_CLOUD_SWITCHES: tuple[GreeCloudSwitchEntityDescription, ...] = (
         translation_key="health_mode",
         get_value_fn=lambda d: d.anion,
         set_value_fn=_set_anion,
+        entity_registry_enabled_default=False,
+    ),
+    GreeCloudSwitchEntityDescription(
+        key="UV lamp",
+        translation_key="uv_lamp",
+        get_value_fn=_uv_lamp,
+        set_value_fn=_set_uv_lamp,
+        # Only for units that answer the column. Some modules answer 0 for
+        # columns they do not know, so it starts disabled, like Health mode.
+        exists_fn=lambda device: PROP_UV_LAMP in device.raw_properties,
         entity_registry_enabled_default=False,
     ),
 )
@@ -171,6 +198,8 @@ async def async_setup_entry(
                 *(
                     GreeCloudSwitch(coordinator=coordinator, description=description)
                     for description in GREE_CLOUD_SWITCHES
+                    if description.exists_fn is None
+                    or description.exists_fn(coordinator.device)
                 ),
                 GreeCloudBeeperSwitch(coordinator),
             ]
